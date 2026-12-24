@@ -1,0 +1,264 @@
+@import "tailwindcss";
+
+:root {
+  /* Surfaces */
+  --bg-obsidian: #090807;
+  --bg-charcoal: #14110f;
+  --bg-greige: #eae0d2;
+  --bg-ivory: #f7f2ea;
+  --bg-white: #ffffff;
+
+  /* Encres (contraste >= 4.5:1) */
+  --ink-light: #f7f2ea;
+  --ink-light-muted: #c9beb0;
+  --ink-dark: #14110f;
+  --ink-dark-muted: #564c44;
+
+  /* Accents métier : Noir, Blanc, Marron, Vert, Grège & Or Champagne */
+  --accent-earth: #723e20;
+  --accent-forest: #1a4a36;
+  --accent-forest-hover: #133829;
+  --accent-gold-sand: #d8b77e;
+  --accent-gold-sand-hover: #e4c794;
+
+  /* États */
+  --state-valid: #1a6342;
+  --state-warn: #945611;
+  --state-error: #a32424;
+
+  /* Bordures */
+  --line-dark: rgba(247, 242, 234, 0.14);
+  --line-gold: rgba(216, 183, 126, 0.34);
+  --line-light: rgba(20, 17, 15, 0.14);
+
+  /* Layout */
+  --header-height: 68px;
+  --container-max: 1240px;
+}
+
+@theme inline {
+  --font-display: var(--font-display), sans-serif;
+  --font-serif: var(--font-editorial), Georgia, serif;
+  --font-sans: var(--font-body), system-ui, -apple-system, sans-serif;
+}
+
+html {
+  overflow-x: clip;
+  scroll-behavior: smooth;
+  scroll-padding-block-start: calc(var(--header-height) + 16px);
+}
+
+body {
+  overflow-x: clip;
+  background-color: var(--bg-obsidian);
+  color: var(--ink-light);
+  font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Voix typographiques */
+.font-display {
+  font-family: var(--font-display), sans-serif;
+  font-variant-numeric: lining-nums;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial), Georgia, serif;
+  font-variant-numeric: lining-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.prose-measure {
+  max-width: 65ch;
+}
+
+/* Éclairage scénique chaud pour la scène Hero & Fashion Night */
+.gala-stage {
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(ellipse 68% 60% at 72% 38%, rgba(114, 62, 32, 0.28), transparent 70%),
+    radial-gradient(ellipse 46% 42% at 22% 85%, rgba(26, 74, 54, 0.18), transparent 72%);
+}
+
+/* Skip link accessible */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  background-color: var(--accent-gold-sand);
+  color: var(--ink-dark);
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+  border-radius: 2px;
+  text-decoration: none;
+  transition: top 0.15s ease-out;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* Focus visible universel (>= 3:1) */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-gold-sand);
+  outline-offset: 2px;
+}
+
+[data-surface="light"] :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-forest);
+  outline-offset: 2px;
+}
+
+/* Inputs mobile >= 16px pour éviter le zoom iOS Safari */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* Cibles tactiles >= 44x44px */
+.tap-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Boutons d'action (sans transition: all) */
+.btn-primary-dark {
+  background-color: var(--accent-gold-sand);
+  color: var(--ink-dark);
+  font-weight: 700;
+  min-height: 44px;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease-out, transform 0.15s ease-out;
+}
+
+.btn-secondary-dark {
+  border: 1px solid rgba(247, 242, 234, 0.36);
+  color: var(--ink-light);
+  background-color: rgba(20, 17, 15, 0.55);
+  font-weight: 600;
+  min-height: 44px;
+  transition: border-color 0.15s ease-out, background-color 0.15s ease-out, transform 0.15s ease-out;
+}
+
+.btn-primary-light {
+  background-color: var(--accent-forest);
+  color: var(--bg-white);
+  font-weight: 700;
+  min-height: 44px;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease-out, transform 0.15s ease-out;
+}
+
+.btn-secondary-light {
+  border: 1px solid rgba(20, 17, 15, 0.32);
+  color: var(--ink-dark);
+  background-color: transparent;
+  font-weight: 600;
+  min-height: 44px;
+  transition: border-color 0.15s ease-out, background-color 0.15s ease-out, transform 0.15s ease-out;
+}
+
+.btn-primary-dark:not(:disabled):active,
+.btn-secondary-dark:not(:disabled):active,
+.btn-primary-light:not(:disabled):active,
+.btn-secondary-light:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.card-interactive {
+  transition: transform 0.2s ease-out, border-color 0.2s ease-out;
+}
+
+@media (hover: hover) {
+  .btn-primary-dark:hover {
+    background-color: var(--accent-gold-sand-hover);
+  }
+  .btn-secondary-dark:hover {
+    border-color: var(--accent-gold-sand);
+    background-color: rgba(216, 183, 126, 0.1);
+  }
+  .btn-primary-light:hover {
+    background-color: var(--accent-forest-hover);
+  }
+  .btn-secondary-light:hover {
+    border-color: var(--ink-dark);
+    background-color: rgba(20, 17, 15, 0.05);
+  }
+  .card-interactive:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Ruban défilant éditorial (pausable via bouton et désactivé si reduced-motion) */
+@keyframes gala-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.gala-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: gala-marquee 34s linear infinite;
+}
+
+.gala-marquee-track[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+/* Contours d'images selon better-ui */
+.img-outline-dark {
+  outline: 1px solid oklch(1 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+.img-outline-light {
+  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+/* Réduction des animations si demandée */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .gala-marquee-track {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Impression du billet PDF */
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #14110f !important;
+  }
+  .ticket-sheet {
+    box-shadow: none !important;
+    border: 1px solid #14110f !important;
+    margin: 0 auto !important;
+  }
+}
