@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import QRCode from "qrcode";
 import {
   ArrowLeft,
   Calendar,
@@ -11,6 +12,7 @@ import {
   Crown,
   Download,
   MapPin,
+  Printer,
   ShieldCheck,
 } from "lucide-react";
 import {
@@ -21,6 +23,18 @@ import {
   type PassCategory,
 } from "@/data/mock-data";
 import { QrCodeSvg } from "./QrCodeSvg";
+
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+function loadCanvasImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
 
 interface TicketPreviewClientProps {
   codeParam: string;
@@ -45,6 +59,7 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
       : "unused";
 
   const [demoMode, setDemoMode] = useState<DemoDayMode>(initialMode);
+  const [downloadingImage, setDownloadingImage] = useState(false);
 
   const passType: PassCategory =
     passOverride === "standard" || passOverride === "vip"
@@ -69,10 +84,200 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
       ? baseTicket.day2UsedAt ?? "27 fév. 2027 · 19:35"
       : null;
 
+  const handleDownloadQuittancePng = async () => {
+    if (downloadingImage) return;
+    setDownloadingImage(true);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 700;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      // Fond texturé avec l'image officielle envoyée par l'équipe + voile d'édition
+      ctx.fillStyle = "#f7f2ea";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const bgImg = await loadCanvasImage(
+        `${BASE_PATH}/images/hero-cosmogonie-couleur.jpg`
+      );
+      if (bgImg) {
+        ctx.save();
+        ctx.globalAlpha = 0.14;
+        const scale = Math.max(
+          canvas.width / bgImg.width,
+          canvas.height / bgImg.height
+        );
+        const w = bgImg.width * scale;
+        const h = bgImg.height * scale;
+        ctx.drawImage(bgImg, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+        ctx.restore();
+      }
+
+      // Bandeau supérieur obsidienne gala
+      ctx.fillStyle = "#090807";
+      ctx.fillRect(0, 0, canvas.width, 170);
+
+      if (bgImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, canvas.width, 170);
+        ctx.clip();
+        ctx.globalAlpha = 0.2;
+        const scale = Math.max(canvas.width / bgImg.width, 400 / bgImg.height);
+        const w = bgImg.width * scale;
+        const h = bgImg.height * scale;
+        ctx.drawImage(bgImg, canvas.width - w * 0.72, -40, w, h);
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = "#d8b77e";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+      ctx.fillStyle = "#d8b77e";
+      ctx.font = "600 18px sans-serif";
+      ctx.fillText(
+        "FILIÈRE MM-V · ENSET LOKOSSA · QUITTANCE BILLET 2 JOURS",
+        48,
+        58
+      );
+
+      ctx.fillStyle = "#f7f2ea";
+      ctx.font = "800 42px sans-serif";
+      ctx.fillText("ENSET FASHION DAYS · TOME 1", 48, 108);
+
+      ctx.fillStyle = "#c9beb0";
+      ctx.font = "italic 24px Georgia, serif";
+      ctx.fillText("Cosmogonie Noir — « L’Afrique n’est pas un costume »", 48, 144);
+
+      // Badge Pass droite du bandeau
+      ctx.fillStyle = isVip ? "#d8b77e" : "#eae0d2";
+      ctx.fillRect(885, 62, 265, 58);
+      ctx.fillStyle = "#14110f";
+      ctx.font = "700 22px sans-serif";
+      ctx.fillText(`${passLabel} · ${formatFcfa(priceFcfa)}`, 908, 98);
+
+      // Corps gauche : informations quittance
+      const drawField = (label: string, val: string, x: number, y: number) => {
+        ctx.fillStyle = "#564c44";
+        ctx.font = "600 16px sans-serif";
+        ctx.fillText(label, x, y);
+        ctx.fillStyle = "#14110f";
+        ctx.font = "700 25px sans-serif";
+        ctx.fillText(val, x, y + 32);
+      };
+
+      drawField("Participant", holderName.slice(0, 28), 52, 232);
+      drawField("Référence billet", baseTicket.code, 450, 232);
+      drawField("Dates de validité", EVENT_INFO.datesLong, 52, 330);
+      drawField("Lieu", "À confirmer (Lokossa)", 450, 330);
+
+      ctx.fillStyle = "#723e20";
+      ctx.fillRect(52, 410, 4, 46);
+      ctx.fillStyle = "#14110f";
+      ctx.font = "600 19px sans-serif";
+      ctx.fillText(
+        "Valable pour le Défilé (26 fév.) et la Fashion Night (27 fév. — Tenue traditionnelle).",
+        70,
+        439
+      );
+
+      // Cartouches Jour 1 / Jour 2
+      const drawDayStatus = (
+        title: string,
+        used: string | null,
+        x: number,
+        y: number
+      ) => {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x, y, 345, 92);
+        ctx.strokeStyle = used ? "#945611" : "#1a6342";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, 345, 92);
+        ctx.fillStyle = "#564c44";
+        ctx.font = "600 16px sans-serif";
+        ctx.fillText(title, x + 18, y + 30);
+        ctx.fillStyle = used ? "#945611" : "#1a6342";
+        ctx.font = "700 19px sans-serif";
+        ctx.fillText(
+          used ? `Utilisé (${used})` : "Valide — Non scanné",
+          x + 18,
+          y + 64
+        );
+      };
+
+      drawDayStatus("Jour 1 · Défilé (26 fév.)", day1UsedAt, 52, 502);
+      drawDayStatus("Jour 2 · Fashion Night (27 fév.)", day2UsedAt, 418, 502);
+
+      // Ligne pointillée verticale + souche QR droite
+      ctx.save();
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = "rgba(20, 17, 15, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(820, 185);
+      ctx.lineTo(820, 675);
+      ctx.stroke();
+      ctx.restore();
+
+      const qr = QRCode.create(baseTicket.code, { errorCorrectionLevel: "M" });
+      const modules = qr.modules.size;
+      const qrBox = 240;
+      const pad = 14;
+      const qrX = 890;
+      const qrY = 238;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(qrX - pad, qrY - pad, qrBox + pad * 2, qrBox + pad * 2);
+      ctx.strokeStyle = "rgba(20, 17, 15, 0.2)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(qrX - pad, qrY - pad, qrBox + pad * 2, qrBox + pad * 2);
+
+      const cellSize = qrBox / modules;
+      ctx.fillStyle = "#090807";
+      for (let r = 0; r < modules; r += 1) {
+        for (let c = 0; c < modules; c += 1) {
+          if (qr.modules.get(r, c)) {
+            ctx.fillRect(
+              qrX + c * cellSize,
+              qrY + r * cellSize,
+              Math.ceil(cellSize),
+              Math.ceil(cellSize)
+            );
+          }
+        }
+      }
+
+      ctx.fillStyle = "#14110f";
+      ctx.font = "800 22px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(baseTicket.code, qrX + qrBox / 2, 535);
+      ctx.fillStyle = "#564c44";
+      ctx.font = "500 16px sans-serif";
+      ctx.fillText("Présentez ce QR Code à l’entrée", qrX + qrBox / 2, 566);
+      ctx.textAlign = "left";
+
+      ctx.fillStyle = "#564c44";
+      ctx.font = "500 15px sans-serif";
+      ctx.fillText(
+        "ENSET Fashion Days · Quittance électronique 1 page · Infoline +229 01 52 51 54 56",
+        52,
+        645
+      );
+
+      const link = document.createElement("a");
+      link.download = `quittance-${baseTicket.code.toLowerCase()}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    } finally {
+      setDownloadingImage(false);
+    }
+  };
+
   return (
     <div
       data-surface="light"
-      className="py-10 sm:py-14"
+      className="ticket-print-wrap py-10 sm:py-14"
       style={{
         backgroundColor: "var(--bg-greige)",
         color: "var(--ink-dark)",
@@ -129,7 +334,7 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
           </div>
         </div>
 
-        {/* Billet collector style invitation gala */}
+        {/* Billet / Quittance collector 1 page avec fond visuel discret */}
         <article
           className="ticket-sheet relative overflow-hidden rounded-sm border shadow-md"
           style={{
@@ -139,10 +344,21 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
           }}
           aria-label={`Billet électronique ${baseTicket.code}`}
         >
+          {/* Image envoyée en fond discret sous la quittance */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage: `url("${BASE_PATH}/images/hero-cosmogonie-couleur.jpg")`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }}
+          />
+
           {/* En-tête gala du ticket */}
           <div
             data-surface="dark"
-            className="gala-stage flex flex-col gap-4 px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8"
+            className="gala-stage relative flex flex-col gap-4 px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8"
             style={{
               color: "var(--ink-light)",
             }}
@@ -184,8 +400,8 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
           </div>
 
           {/* Corps du billet : infos participant + détails */}
-          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]">
-            <div className="p-6 sm:p-8 min-w-0">
+          <div className="relative grid grid-cols-1 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)] print:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]">
+            <div className="ticket-body-pad p-6 sm:p-8 min-w-0">
               <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
                   <dt
@@ -233,7 +449,7 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
                     className="text-xs font-semibold"
                     style={{ color: "var(--ink-dark-muted)" }}
                   >
-                    Lieux
+                    Lieu
                   </dt>
                   <dd className="mt-1 flex items-start gap-1.5 text-sm font-medium">
                     <MapPin
@@ -241,7 +457,7 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
                       style={{ color: "var(--accent-earth)" }}
                       aria-hidden="true"
                     />
-                    <span>ENSET &amp; Maison des Jeunes d’Agnivedji</span>
+                    <span>À confirmer (Lokossa)</span>
                   </dd>
                 </div>
               </dl>
@@ -352,10 +568,10 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
 
             {/* Souche QR avec ligne pointillée et encoches latérales */}
             <div
-              className="relative flex flex-col items-center justify-center border-t border-dashed p-6 sm:p-8 md:border-t-0 md:border-l"
+              className="ticket-body-pad relative flex flex-col items-center justify-center border-t border-dashed p-6 sm:p-8 md:border-t-0 md:border-l print:border-t-0 print:border-l"
               style={{
                 borderColor: "rgba(20, 17, 15, 0.28)",
-                backgroundColor: "var(--bg-ivory)",
+                backgroundColor: "rgba(247, 242, 234, 0.9)",
               }}
             >
               <span
@@ -396,15 +612,31 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
         </article>
 
         {/* Actions sous le billet */}
-        <div className="no-print mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="btn-primary-light inline-flex items-center justify-center gap-2 rounded-sm px-6 py-3 text-base"
-          >
-            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Télécharger / Imprimer le ticket (PDF)</span>
-          </button>
+        <div className="no-print mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+            <button
+              type="button"
+              onClick={handleDownloadQuittancePng}
+              disabled={downloadingImage}
+              className="btn-primary-light inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-sm sm:text-base"
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {downloadingImage
+                  ? "Génération en cours…"
+                  : "Télécharger la quittance (PNG · 1 page)"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="btn-secondary-light inline-flex items-center justify-center gap-2 rounded-sm px-4 py-2.5 text-sm"
+            >
+              <Printer className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Imprimer / PDF (1 feuille)</span>
+            </button>
+          </div>
 
           <div className="flex flex-wrap gap-3">
             <Link

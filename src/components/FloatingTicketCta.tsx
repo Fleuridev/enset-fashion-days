@@ -50,7 +50,7 @@ export function FloatingTicketCta() {
         borderColor: "var(--line-gold)",
       }}
       role="region"
-      aria-label="Accès rapide billetterie et tombola"
+      aria-label="Accès rapide billetterie et tirage gagnant"
     >
       <Link
         href="/tombola"
@@ -61,7 +61,7 @@ export function FloatingTicketCta() {
         }}
       >
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Tombola · 200 F</span>
+        <span>Tirage · 200 F</span>
       </Link>
 
       <Link

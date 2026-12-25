@@ -21,7 +21,7 @@ export function TombolaSection() {
               style={{ color: "var(--accent-gold-sand)" }}
             >
               <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Tombola officielle · Tome 1</span>
+              <span>Tirage gagnant officiel · Tome 1</span>
             </p>
             <h2 className="mt-1.5 font-display text-2xl sm:text-4xl lg:text-5xl leading-[1.06] font-bold tracking-tight">
               Tentez de gagner votre Pass Standard ou VIP
@@ -38,7 +38,7 @@ export function TombolaSection() {
             href="/tombola"
             className="btn-primary-dark hidden sm:inline-flex items-center justify-center gap-2 rounded-sm px-7 py-3.5 text-base shrink-0 shadow-lg"
           >
-            <span>Participer à la tombola</span>
+            <span>Participer au tirage gagnant</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </Link>
         </div>

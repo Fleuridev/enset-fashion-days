@@ -177,9 +177,9 @@ export function ProgramSection() {
 
             <div className="mt-6 relative h-36 sm:h-44 w-full overflow-hidden rounded-sm img-outline-light">
               <EditorialVisual
-                visualType="atelier"
-                alt="Préparation des étoffes et drapage pour l’exposition et le défilé"
-                imageFocus="50% 40%"
+                visualType="defile-textile"
+                alt="Silhouette de défilé textile en tissage ocre et masque sculpté"
+                imageFocus="50% 18%"
                 sizes="(max-width: 1023px) 100vw, 560px"
               />
             </div>

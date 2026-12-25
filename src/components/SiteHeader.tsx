@@ -48,23 +48,11 @@ export function SiteHeader() {
       <div className="mx-auto flex h-[60px] lg:h-[68px] max-w-[1240px] items-center justify-between gap-2 px-4 sm:px-6">
         <Link
           href="/"
-          className="inline-flex min-w-0 items-center gap-2 shrink"
+          className="inline-flex min-w-0 items-center shrink"
           style={{ color: "var(--ink-light)" }}
         >
-          <span
-            className="inline-flex h-8 px-2 items-center justify-center rounded-sm border font-display text-xs font-extrabold tracking-normal shrink-0"
-            style={{
-              borderColor: "var(--line-gold)",
-              color: "var(--accent-gold-sand)",
-              backgroundColor: "var(--bg-charcoal)",
-            }}
-            aria-hidden="true"
-          >
-            EFD
-          </span>
-          <span className="font-display text-xs sm:text-base font-bold tracking-tight truncate">
-            <span className="sm:hidden">FASHION DAYS</span>
-            <span className="hidden sm:inline">ENSET FASHION DAYS</span>
+          <span className="font-display text-xs sm:text-base font-extrabold tracking-tight truncate">
+            ENSET FASHION DAYS
           </span>
         </Link>
 
@@ -97,7 +85,7 @@ export function SiteHeader() {
               }}
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Tombola</span>
+              <span>Tirage gagnant</span>
             </Link>
 
             <Link
@@ -180,7 +168,7 @@ export function SiteHeader() {
                   style={{ color: "var(--accent-gold-sand)" }}
                 >
                   <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Tombola (200 F / 500 F)</span>
+                  <span>Tirage gagnant (200 F / 500 F)</span>
                 </Link>
               </li>
             </ul>

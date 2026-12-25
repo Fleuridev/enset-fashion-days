@@ -96,10 +96,10 @@ function TombolaContent() {
               style={{ color: "var(--accent-gold-sand)" }}
             >
               <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{EVENT_INFO.organizer} · Tombola Officielle</span>
+              <span>{EVENT_INFO.organizer} · Tirage gagnant officiel</span>
             </p>
             <h1 className="mt-2 font-display text-3xl sm:text-5xl lg:text-[3.5rem] leading-[1.02] font-extrabold tracking-tight">
-              Tombola Cosmogonie Noir
+              Tirage gagnant Cosmogonie Noir
             </h1>
             <p
               className="mt-3 font-editorial text-xl sm:text-2xl italic"
@@ -131,7 +131,7 @@ function TombolaContent() {
             <div className="space-y-8 min-w-0">
               <fieldset>
                 <legend className="text-base font-bold">
-                  1. Choisissez votre ticket de tombola
+                  1. Choisissez votre ticket de tirage gagnant
                 </legend>
 
                 <div className="mt-3.5 grid grid-cols-2 gap-3 sm:gap-4">
@@ -638,7 +638,7 @@ export default function TombolaPage() {
         <Suspense
           fallback={
             <div className="mx-auto max-w-[1240px] px-4 py-16 text-sm">
-              Chargement de la tombola…
+              Chargement du tirage gagnant…
             </div>
           }
         >

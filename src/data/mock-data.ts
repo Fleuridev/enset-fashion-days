@@ -6,7 +6,10 @@ export type EditorialVisualType =
   | "photo-bw"
   | "runway"
   | "atelier"
-  | "gala";
+  | "gala"
+  | "vogue-nb"
+  | "defile-textile"
+  | "portrait-indigo";
 
 export interface PassOption {
   id: PassCategory;
@@ -101,8 +104,8 @@ export const EVENT_INFO = {
     "https://wa.me/2290152515456?text=Bonjour%2C%20je%20souhaite%20des%20informations%20sur%20ENSET%20Fashion%20Days%20Tome%201.",
   targetIsoDate: "2027-02-26T10:00:00+01:00",
   venues: {
-    expo: "ENSET Lokossa (Mono, Bénin)",
-    show: "Maison des Jeunes d’Agnivedji (Lokossa)",
+    expo: "Lieu à confirmer · Lokossa (piste : ENSET Lokossa)",
+    show: "Lieu à confirmer · Lokossa (piste : Maison des Jeunes d’Agnivedji)",
   },
 } as const;
 
@@ -128,23 +131,23 @@ export const PASS_OPTIONS: PassOption[] = [
 export const TOMBOLA_OPTIONS: TombolaOption[] = [
   {
     id: "standard",
-    name: "Ticket Tombola Standard",
-    subtitle: "Tirage Pass Standard",
+    name: "Ticket Tirage Standard",
+    subtitle: "Tirage gagnant · Pass Standard",
     priceFcfa: 200,
     prizeLabel: "À gagner : Pass Standard (2 000 FCFA)",
     prizeValueFcfa: 2000,
     description:
-      "Chaque ticket vous inscrit au tirage au sort pour remporter un Pass Standard valable pour le Défilé et la Fashion Night.",
+      "Chaque ticket vous inscrit au tirage gagnant pour remporter un Pass Standard valable pour le Défilé et la Fashion Night.",
   },
   {
     id: "premium",
-    name: "Ticket Tombola Premium",
-    subtitle: "Tirage Pass VIP",
+    name: "Ticket Tirage Premium",
+    subtitle: "Tirage gagnant · Pass VIP",
     priceFcfa: 500,
     prizeLabel: "À gagner : Pass VIP (5 000 FCFA)",
     prizeValueFcfa: 5000,
     description:
-      "Chaque ticket vous inscrit au tirage au sort pour remporter un Pass VIP valable pour les deux soirées du Tome 1.",
+      "Chaque ticket vous inscrit au tirage gagnant pour remporter un Pass VIP valable pour les deux soirées du Tome 1.",
   },
 ];
 
@@ -156,8 +159,8 @@ export const PROGRAM_ITEMS: ProgramItem[] = [
     dayTitle: "Acte I · Exposition & Défilé",
     time: "10h00 (à confirmer)",
     title: "Exposition de créations textiles",
-    venue: "ENSET Lokossa",
-    addressNote: "Campus de l’ENSET, Lokossa",
+    venue: "Lieu à confirmer (Lokossa)",
+    addressNote: "Piste actuelle : campus ENSET Lokossa (en attente de confirmation)",
     description:
       "Immersion dans les pièces textiles, croquis, installations scénographiques et échanges directs avec les jeunes créateurs MM-V.",
   },
@@ -168,8 +171,8 @@ export const PROGRAM_ITEMS: ProgramItem[] = [
     dayTitle: "Acte I · Exposition & Défilé",
     time: "19h00 (à confirmer)",
     title: "Grand Défilé — Cosmogonie Noir",
-    venue: "Maison des Jeunes d’Agnivedji",
-    addressNote: "Quartier Agnivedji, Lokossa",
+    venue: "Lieu à confirmer (Lokossa)",
+    addressNote: "Piste actuelle : Maison des Jeunes d’Agnivedji (à confirmer)",
     description:
       "Le podium du Tome 1 : coupes architecturales, tissages bruts et silhouettes contemporaines sous les projecteurs.",
   },
@@ -180,8 +183,8 @@ export const PROGRAM_ITEMS: ProgramItem[] = [
     dayTitle: "Acte II · Fashion Night",
     time: "19h00 (à confirmer)",
     title: "Fashion Night & Gala de Clôture",
-    venue: "Maison des Jeunes d’Agnivedji",
-    addressNote: "Quartier Agnivedji, Lokossa",
+    venue: "Lieu à confirmer (Lokossa)",
+    addressNote: "Piste actuelle : Maison des Jeunes d’Agnivedji (à confirmer)",
     description:
       "Soirée de gala, musique, tapis d’honneur et célébration des tenues patrimoniales réinventées.",
     dressCode: "Tenue traditionnelle",
@@ -191,6 +194,33 @@ export const PROGRAM_ITEMS: ProgramItem[] = [
 export const GALLERY_ITEMS: GalleryItem[] = [
   {
     id: "gal-1",
+    title: "Silhouette sculpturale — Graphisme noir & blanc",
+    category: "Créations",
+    caption:
+      "Épaules architecturales et motifs géométriques imprimés en contraste noir et blanc.",
+    visualType: "vogue-nb",
+    imageFocus: "50% 15%",
+  },
+  {
+    id: "gal-2",
+    title: "Passage podium — Tissage ocre & ornement",
+    category: "Créations",
+    caption:
+      "Ensemble tailleur et textile tissé accompagné d’un masque tressé et sac géométrique.",
+    visualType: "defile-textile",
+    imageFocus: "50% 14%",
+  },
+  {
+    id: "gal-3",
+    title: "Édition indigo — Corset tissé & basque ivoire",
+    category: "Préparatifs",
+    caption:
+      "Travail de structuration denim-indigo frangé sur basque plissée écrue.",
+    visualType: "portrait-indigo",
+    imageFocus: "50% 14%",
+  },
+  {
+    id: "gal-4",
     title: "Silhouette phare — Podium Cosmogonie Noir",
     category: "Créations",
     caption:
@@ -199,49 +229,13 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     imageFocus: "50% 15%",
   },
   {
-    id: "gal-2",
+    id: "gal-5",
     title: "La Fashion Night en tenue traditionnelle",
     category: "Coulisses",
     caption:
       "Ambiance gala et tapis d’honneur entre ivoire brodé, obsidienne et vert émeraude.",
     visualType: "gala",
     imageFocus: "50% 22%",
-  },
-  {
-    id: "gal-3",
-    title: "Geste d’atelier & drapage manuel",
-    category: "Préparatifs",
-    caption:
-      "Épinglage et mise en forme des étoffes écrues et brun profond sur mannequin de coupe.",
-    visualType: "atelier",
-    imageFocus: "50% 35%",
-  },
-  {
-    id: "gal-4",
-    title: "Icône Tome 1 — Le tambour et le tissé",
-    category: "Créations",
-    caption:
-      "Tunique en coton rayé sur trame géométrique : la signature visuelle de cette première édition.",
-    visualType: "photo-color",
-    imageFocus: "50% 20%",
-  },
-  {
-    id: "gal-5",
-    title: "Étude monochrome — Ombres & reliefs",
-    category: "Créations",
-    caption:
-      "Tirage noir et blanc révélant le grain du coton tissé et les détails de l’accessoire.",
-    visualType: "photo-bw",
-    imageFocus: "50% 22%",
-  },
-  {
-    id: "gal-6",
-    title: "Finitions avant l’entrée en scène",
-    category: "Coulisses",
-    caption:
-      "Derniers réglages de tombé et harmonisation des teintes à l’atelier de l’ENSET Lokossa.",
-    visualType: "atelier",
-    imageFocus: "40% 55%",
   },
 ];
 

@@ -10,6 +10,26 @@ export function HeroSection() {
       className="gala-stage relative overflow-hidden border-b"
       style={{ borderColor: "var(--line-dark)" }}
     >
+      {/* Motif officiel en filigrane de fond (discret sur desktop) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none hidden lg:block absolute inset-0 opacity-[0.12]"
+      >
+        <EditorialVisual
+          visualType="photo-color"
+          alt=""
+          imageFocus="80% 25%"
+          sizes="100vw"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(9,8,7,0.96) 0%, rgba(9,8,7,0.82) 55%, rgba(9,8,7,0.68) 100%)",
+          }}
+        />
+      </div>
+
       {/* Toile de fond photo plein écran sur mobile (< lg), masquée sur desktop */}
       <div className="lg:hidden absolute inset-0">
         <EditorialVisual
@@ -26,22 +46,6 @@ export function HeroSection() {
             background:
               "linear-gradient(180deg, rgba(9,8,7,0.2) 0%, rgba(9,8,7,0.34) 36%, rgba(9,8,7,0.88) 64%, rgba(9,8,7,0.98) 100%)",
           }}
-        />
-      </div>
-
-      {/* Vignette silhouette officielle en haut à droite sur mobile */}
-      <div
-        className="lg:hidden absolute top-4 right-4 z-10 w-[84px] aspect-[3/4] overflow-hidden rounded-sm border shadow-xl"
-        style={{
-          borderColor: "var(--line-gold)",
-          backgroundColor: "var(--bg-obsidian)",
-        }}
-      >
-        <EditorialVisual
-          visualType="photo-color"
-          alt="Silhouette Cosmogonie Noir au tambour traditionnel"
-          imageFocus="50% 25%"
-          sizes="84px"
         />
       </div>
 
@@ -111,7 +115,7 @@ export function HeroSection() {
                   style={{ color: "var(--accent-gold-sand)" }}
                   aria-hidden="true"
                 />
-                <span>ENSET &amp; Agnivedji</span>
+                <span>Lieu à confirmer (Lokossa)</span>
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <Ticket
@@ -141,12 +145,12 @@ export function HeroSection() {
                 }}
               >
                 <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Tombola · 200 FCFA</span>
+                <span>Tirage gagnant · 200 FCFA</span>
               </Link>
             </div>
           </div>
 
-          {/* Composition photo éditoriale sur desktop (lg+) */}
+          {/* Composition photo éditoriale unique sur desktop (lg+) */}
           <div className="hidden lg:flex relative justify-end">
             <div className="relative w-full max-w-[420px]">
               <div
@@ -154,9 +158,9 @@ export function HeroSection() {
                 style={{ backgroundColor: "var(--bg-charcoal)" }}
               >
                 <EditorialVisual
-                  visualType="photo-color"
-                  alt="Silhouette officielle Cosmogonie Noir : mannequin coiffé d’un tambour traditionnel portant une tunique en coton tissé"
-                  imageFocus="50% 18%"
+                  visualType="runway"
+                  alt="Silhouette défilé Cosmogonie Noir en coton tissé sur podium"
+                  imageFocus="50% 15%"
                   priority
                   sizes="420px"
                 />
@@ -167,21 +171,6 @@ export function HeroSection() {
                     background:
                       "linear-gradient(180deg, rgba(9,8,7,0.08) 0%, rgba(9,8,7,0) 45%, rgba(9,8,7,0.72) 100%)",
                   }}
-                />
-              </div>
-
-              <div
-                className="absolute -left-8 bottom-4 w-[148px] aspect-[3/4] overflow-hidden rounded-sm border shadow-2xl"
-                style={{
-                  borderColor: "var(--line-gold)",
-                  backgroundColor: "var(--bg-obsidian)",
-                }}
-              >
-                <EditorialVisual
-                  visualType="runway"
-                  alt="Passage défilé Cosmogonie Noir en coton tissé"
-                  imageFocus="50% 15%"
-                  sizes="148px"
                 />
               </div>
             </div>

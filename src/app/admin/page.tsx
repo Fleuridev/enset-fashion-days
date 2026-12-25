@@ -147,7 +147,7 @@ export default function AdminPage() {
             </div>
             <div className="p-4 sm:p-5" style={{ borderColor: "var(--line-light)" }}>
               <p className="text-xs font-semibold" style={{ color: "var(--ink-dark-muted)" }}>
-                Tombola (démo)
+                Tirage gagnant (démo)
               </p>
               <p className="mt-1 text-2xl font-extrabold tabular-nums" style={{ color: "var(--accent-earth)" }}>
                 {formatFcfa(tombolaRevenue)}
@@ -165,7 +165,7 @@ export default function AdminPage() {
             {(
               [
                 { id: "ventes", label: "Ventes & Commandes" },
-                { id: "tombola", label: "Tombola" },
+                { id: "tombola", label: "Tirage gagnant" },
                 { id: "programme", label: "Programme & Tarifs" },
                 { id: "agents", label: "Rôles & Contrôleurs" },
               ] as const
@@ -264,7 +264,7 @@ export default function AdminPage() {
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 shrink-0" style={{ color: "var(--accent-earth)" }} aria-hidden="true" />
                     <h2 className="font-display text-lg font-bold">
-                      Participations Tombola (Standard 200 F · Premium 500 F)
+                      Participations Tirage gagnant (Standard 200 F · Premium 500 F)
                     </h2>
                   </div>
                   <Link

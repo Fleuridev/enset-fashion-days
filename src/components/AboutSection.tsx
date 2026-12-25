@@ -131,9 +131,9 @@ export function AboutSection() {
                 style={{ backgroundColor: "var(--bg-ivory)" }}
               >
                 <EditorialVisual
-                  visualType="photo-bw"
-                  alt="Tirage monochrome Cosmogonie Noir mettant en relief le coton tissé et les ornements"
-                  imageFocus="50% 34%"
+                  visualType="portrait-indigo"
+                  alt="Silhouette Cosmogonie Noir en corset tissé indigo et basque écrue"
+                  imageFocus="50% 14%"
                   sizes="(max-width: 1023px) 100vw, 420px"
                 />
               </div>
@@ -175,7 +175,7 @@ export function AboutSection() {
                   Initié par la filière <strong style={{ color: "var(--ink-dark)" }}>MM-V de l’ENSET Lokossa</strong>, ENSET Fashion Days réunit créateurs émergents, maîtres tisserands et amateurs d’art autour d’une mode qui s’affirme sans folklore figé.
                 </p>
                 <p>
-                  De l’exposition diurne à l’ENSET jusqu’aux lumières du podium et de la Fashion Night à la Maison des Jeunes d’Agnivedji, chaque pièce raconte un savoir-faire vivant.
+                  De l’exposition textile diurne jusqu’aux lumières du podium et de la Fashion Night à Lokossa (lieux en cours de confirmation), chaque pièce raconte un savoir-faire vivant.
                 </p>
               </div>
 

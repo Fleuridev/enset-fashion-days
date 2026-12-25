@@ -148,7 +148,7 @@ export function InfoAndFooter() {
                     className="inline-block py-1 underline-offset-4 hover:underline"
                     style={{ color: "var(--ink-light-muted)" }}
                   >
-                    Tombola (200 F / 500 F)
+                    Tirage gagnant (200 F / 500 F)
                   </Link>
                 </li>
                 <li>

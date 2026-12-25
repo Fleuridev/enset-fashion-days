@@ -245,20 +245,46 @@ textarea {
   }
 }
 
-/* Impression du billet PDF */
+/* Impression du billet / quittance sur 1 seule feuille */
+@page {
+  size: A4 portrait;
+  margin: 8mm;
+}
+
 @media print {
   header,
   footer,
   .no-print {
     display: none !important;
   }
+  html,
   body {
     background: #ffffff !important;
     color: #14110f !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .ticket-print-wrap {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
   }
   .ticket-sheet {
     box-shadow: none !important;
     border: 1px solid #14110f !important;
     margin: 0 auto !important;
+    max-width: 100% !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  .ticket-sheet .gala-stage {
+    padding: 14px 18px !important;
+  }
+  .ticket-sheet .ticket-body-pad {
+    padding: 16px 18px !important;
   }
 }

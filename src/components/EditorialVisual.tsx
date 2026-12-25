@@ -16,6 +16,9 @@ const IMAGE_MAP: Record<EditorialVisualType, string> = {
   runway: "/images/runway-cosmogonie.jpg",
   atelier: "/images/atelier-tissage.jpg",
   gala: "/images/gala-fashion-night.jpg",
+  "vogue-nb": "/images/creation-vogue-nb.jpg",
+  "defile-textile": "/images/defile-textile.jpg",
+  "portrait-indigo": "/images/portrait-indigo.jpg",
 };
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
