@@ -2,45 +2,96 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, Search, Ticket } from "lucide-react";
+import { AlertCircle, ArrowLeft, Clock, Search, Ticket } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { InfoAndFooter } from "@/components/InfoAndFooter";
-import { DEMO_TICKETS, formatFcfa, type DemoTicketRecord } from "@/data/mock-data";
+import { formatFcfa, type PassCategory } from "@/data/mock-data";
+
+interface LookupTicketItem {
+  code: string;
+  holderFirstName: string;
+  holderLastName: string;
+  passType: PassCategory;
+  amountFcfa: number;
+  orderRef: string;
+  orderStatus: string;
+  isValid: boolean;
+  day1UsedAt: string | null;
+  day2UsedAt: string | null;
+}
+
+interface PendingOrderItem {
+  orderRef: string;
+  holderName: string;
+  passType: PassCategory;
+  quantity: number;
+  totalFcfa: number;
+  status: string;
+}
+
+const DEMO_CODES = ["EFD-2027-0148", "EFD-2027-0092", "EFD-2027-0031"] as const;
 
 export default function RetrieveTicketPage() {
   const [query, setQuery] = useState("");
-  const [result, setResult] = useState<DemoTicketRecord | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [tickets, setTickets] = useState<LookupTicketItem[]>([]);
+  const [pendingOrders, setPendingOrders] = useState<PendingOrderItem[]>([]);
   const [notFound, setNotFound] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const uniqueTickets = Object.values(DEMO_TICKETS).filter(
-    (ticket, index, arr) =>
-      arr.findIndex((t) => t.code === ticket.code) === index
-  );
-
-  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const cleaned = query.trim().toLowerCase();
+  const runLookup = async (rawQuery: string) => {
+    const cleaned = rawQuery.trim();
     if (!cleaned) {
-      setResult(null);
+      setTickets([]);
+      setPendingOrders([]);
       setNotFound(true);
+      setErrorMsg(null);
       return;
     }
 
-    const digits = cleaned.replace(/\D/g, "");
-    const match = uniqueTickets.find(
-      (ticket) =>
-        ticket.code.toLowerCase() === cleaned ||
-        ticket.orderRef.toLowerCase() === cleaned ||
-        (digits.length >= 6 && ticket.phone.replace(/\D/g, "").includes(digits))
-    );
+    setLoading(true);
+    setErrorMsg(null);
+    setNotFound(false);
+    try {
+      const res = await fetch(
+        `/api/tickets/lookup?q=${encodeURIComponent(cleaned)}`,
+        { cache: "no-store" }
+      );
+      const data = (await res.json()) as {
+        error?: string;
+        tickets?: LookupTicketItem[];
+        pendingOrders?: PendingOrderItem[];
+      };
 
-    if (match) {
-      setResult(match);
-      setNotFound(false);
-    } else {
-      setResult(null);
-      setNotFound(true);
+      if (!res.ok) {
+        setErrorMsg(data.error || "Erreur lors de la recherche.");
+        setTickets([]);
+        setPendingOrders([]);
+        return;
+      }
+
+      if (!Array.isArray(data.tickets) || !Array.isArray(data.pendingOrders)) {
+        setErrorMsg("Format de réponse invalide reçu du serveur.");
+        setTickets([]);
+        setPendingOrders([]);
+        return;
+      }
+
+      const foundTickets = data.tickets;
+      const foundPending = data.pendingOrders;
+      setTickets(foundTickets);
+      setPendingOrders(foundPending);
+      setNotFound(foundTickets.length === 0 && foundPending.length === 0);
+    } catch {
+      setErrorMsg("Impossible de joindre le serveur back-end.");
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void runLookup(query);
   };
 
   return (
@@ -72,7 +123,8 @@ export default function RetrieveTicketPage() {
             className="mt-2 text-base"
             style={{ color: "var(--ink-dark-muted)" }}
           >
-            Saisissez votre référence de billet (ex. <span className="tabular-nums font-semibold">EFD-2027-0148</span>) ou votre numéro de téléphone utilisé lors de la commande.
+            Saisissez votre référence de billet (ex.{" "}
+            <span className="tabular-nums font-semibold">EFD-2027-0148</span>), votre référence de commande ou votre numéro de téléphone.
           </p>
 
           <form
@@ -85,7 +137,7 @@ export default function RetrieveTicketPage() {
             }}
           >
             <label htmlFor="lookup-query" className="block text-sm font-semibold">
-              Référence billet ou téléphone
+              Référence billet, commande ou téléphone
             </label>
             <div className="mt-2 flex flex-col gap-3 sm:flex-row">
               <input
@@ -104,25 +156,25 @@ export default function RetrieveTicketPage() {
               />
               <button
                 type="submit"
+                disabled={loading}
                 className="btn-primary-light inline-flex items-center justify-center gap-2 rounded-sm px-5 py-2.5 text-base shrink-0"
               >
                 <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Rechercher</span>
+                <span>{loading ? "Recherche…" : "Rechercher"}</span>
               </button>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
               <span style={{ color: "var(--ink-dark-muted)" }}>
-                Exemples démo :
+                Exemples en base :
               </span>
-              {uniqueTickets.map((t) => (
+              {DEMO_CODES.map((code) => (
                 <button
-                  key={t.code}
+                  key={code}
                   type="button"
                   onClick={() => {
-                    setQuery(t.code);
-                    setResult(t);
-                    setNotFound(false);
+                    setQuery(code);
+                    void runLookup(code);
                   }}
                   className="tap-target rounded-sm border px-2.5 py-1 font-medium tabular-nums"
                   style={{
@@ -130,13 +182,27 @@ export default function RetrieveTicketPage() {
                     backgroundColor: "var(--bg-ivory)",
                   }}
                 >
-                  {t.code}
+                  {code}
                 </button>
               ))}
             </div>
           </form>
 
-          {notFound && (
+          {errorMsg && (
+            <div
+              role="alert"
+              className="mt-5 flex items-start gap-2 rounded-sm p-4 text-sm font-medium"
+              style={{
+                backgroundColor: "var(--state-error)",
+                color: "var(--bg-white)",
+              }}
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {notFound && !errorMsg && (
             <div
               role="alert"
               className="mt-5 flex items-start gap-2 rounded-sm p-4 text-sm font-medium"
@@ -147,48 +213,103 @@ export default function RetrieveTicketPage() {
             >
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>
-                Aucun billet trouvé dans la base de démonstration pour cette recherche. Essayez EFD-2027-0148 ou EFD-2027-0092.
+                Aucun billet trouvé dans la base pour cette recherche. Vérifiez votre référence ou saisissez un numéro à 8+ chiffres.
               </span>
             </div>
           )}
 
-          {result && (
-            <div
-              className="mt-6 rounded-sm border p-5 sm:p-6"
-              style={{
-                backgroundColor: "var(--bg-white)",
-                borderColor: "var(--state-valid)",
-              }}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p
-                    className="text-xs font-semibold"
-                    style={{ color: "var(--state-valid)" }}
-                  >
-                    Billet retrouvé
-                  </p>
-                  <h2 className="mt-1 font-display text-2xl font-semibold">
-                    {result.holderFirstName} {result.holderLastName}
-                  </h2>
-                  <p
-                    className="text-sm tabular-nums"
-                    style={{ color: "var(--ink-dark-muted)" }}
-                  >
-                    {result.code} ·{" "}
-                    {result.passType === "vip" ? "Pass VIP" : "Pass Standard"} (
-                    {formatFcfa(result.amountFcfa)})
-                  </p>
-                </div>
-
-                <Link
-                  href={`/ticket/${result.code}`}
-                  className="btn-primary-light inline-flex items-center justify-center gap-2 rounded-sm px-4 py-2.5 text-sm"
+          {tickets.length > 0 && (
+            <div className="mt-6 space-y-4">
+              {tickets.map((result) => (
+                <div
+                  key={result.code}
+                  className="rounded-sm border p-5 sm:p-6"
+                  style={{
+                    backgroundColor: "var(--bg-white)",
+                    borderColor: result.isValid
+                      ? "var(--state-valid)"
+                      : "var(--state-error)",
+                  }}
                 >
-                  <Ticket className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Ouvrir mon billet QR</span>
-                </Link>
-              </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p
+                        className="text-xs font-semibold"
+                        style={{
+                          color: result.isValid
+                            ? "var(--state-valid)"
+                            : "var(--state-error)",
+                        }}
+                      >
+                        {result.isValid
+                          ? "Billet retrouvé"
+                          : "Billet annulé / invalide"}
+                      </p>
+                      <h2 className="mt-1 font-display text-2xl font-semibold">
+                        {result.holderFirstName} {result.holderLastName}
+                      </h2>
+                      <p
+                        className="text-sm tabular-nums"
+                        style={{ color: "var(--ink-dark-muted)" }}
+                      >
+                        {result.code} ·{" "}
+                        {result.passType === "vip" ? "Pass VIP" : "Pass Standard"} (
+                        {formatFcfa(result.amountFcfa)})
+                      </p>
+                    </div>
+
+                    <Link
+                      href={`/ticket/${result.code}`}
+                      className="btn-primary-light inline-flex items-center justify-center gap-2 rounded-sm px-4 py-2.5 text-sm"
+                    >
+                      <Ticket className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Ouvrir mon billet QR</span>
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {pendingOrders.length > 0 && (
+            <div className="mt-6 space-y-3">
+              {pendingOrders.map((order) => (
+                <div
+                  key={order.orderRef}
+                  className="rounded-sm border p-5"
+                  style={{
+                    backgroundColor: "var(--bg-white)",
+                    borderColor: "var(--state-warn)",
+                  }}
+                >
+                  <div className="flex items-start gap-2.5">
+                    <Clock
+                      className="h-5 w-5 shrink-0 mt-0.5"
+                      style={{ color: "var(--state-warn)" }}
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p
+                        className="text-xs font-bold"
+                        style={{ color: "var(--state-warn)" }}
+                      >
+                        Réservation en attente de paiement / validation
+                      </p>
+                      <h2 className="mt-1 font-display text-lg font-bold">
+                        {order.holderName} · {order.orderRef}
+                      </h2>
+                      <p
+                        className="mt-1 text-sm tabular-nums"
+                        style={{ color: "var(--ink-dark-muted)" }}
+                      >
+                        {order.quantity} ×{" "}
+                        {order.passType === "vip" ? "Pass VIP" : "Pass Standard"} (
+                        {formatFcfa(order.totalFcfa)}). Les billets QR seront émis dès confirmation.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

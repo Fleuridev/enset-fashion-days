@@ -182,26 +182,15 @@ export function InfoAndFooter() {
             </div>
 
             <div>
-              <h2 className="text-sm font-bold">Équipe &amp; Contrôle</h2>
-              <ul className="mt-3 space-y-2 text-sm">
-                <li>
-                  <Link
-                    href="/controle"
-                    className="inline-block py-1 underline-offset-4 hover:underline"
-                    style={{ color: "var(--ink-light-muted)" }}
-                  >
-                    Interface agent de contrôle (/controle)
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/admin"
-                    className="inline-block py-1 underline-offset-4 hover:underline"
-                    style={{ color: "var(--ink-light-muted)" }}
-                  >
-                    Espace administrateur (/admin)
-                  </Link>
-                </li>
+              <h2 className="text-sm font-bold">Édition &amp; Organisation</h2>
+              <ul
+                className="mt-3 space-y-2 text-sm"
+                style={{ color: "var(--ink-light-muted)" }}
+              >
+                <li>26 fév. 2027 · Exposition &amp; Grand Défilé</li>
+                <li>27 fév. 2027 · Fashion Night Gala</li>
+                <li>Dress code : Tenue traditionnelle</li>
+                <li>Infoline : {EVENT_INFO.phoneDisplay}</li>
               </ul>
             </div>
           </div>

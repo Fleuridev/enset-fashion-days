@@ -40,6 +40,7 @@ function TombolaContent() {
   const [email, setEmail] = useState("");
   const [network, setNetwork] = useState<MobileMoneyNetwork>("MTN MoMo");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [entryCode, setEntryCode] = useState<string | null>(null);
 
   const activeTier =
@@ -47,7 +48,7 @@ function TombolaContent() {
     TOMBOLA_OPTIONS[0];
   const totalFcfa = activeTier.priceFcfa * quantity;
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const cleanFirst = firstName.trim();
     const cleanLast = lastName.trim();
@@ -66,8 +67,36 @@ function TombolaContent() {
     }
 
     setErrorMessage(null);
-    const suffix = String(1000 + ((cleanPhone.length * 137 + quantity * 41) % 9000));
-    setEntryCode(`TMB-2027-${suffix}`);
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/tirage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          phone: cleanPhone,
+          email: email.trim(),
+          tier: selectedTier,
+          quantity,
+          operator: network,
+          mode: "sandbox",
+        }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        entry?: { ticketNumber: string };
+      };
+      if (!response.ok || !data.entry) {
+        setErrorMessage(data.error || "Erreur lors de l’inscription au tirage.");
+        return;
+      }
+      setEntryCode(data.entry.ticketNumber);
+    } catch {
+      setErrorMessage("Impossible de joindre le serveur back-end.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -560,11 +589,14 @@ function TombolaContent() {
 
                 <button
                   type="submit"
+                  disabled={submitting}
                   className="btn-primary-light mt-5 flex w-full items-center justify-center gap-2 rounded-sm px-5 py-3.5 text-base"
                 >
                   <Ticket className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span>
-                    Simuler ma participation ({formatFcfa(totalFcfa)})
+                    {submitting
+                      ? "Enregistrement…"
+                      : `Enregistrer sans paiement (${formatFcfa(totalFcfa)})`}
                   </span>
                 </button>
 

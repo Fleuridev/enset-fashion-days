@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
@@ -42,9 +42,38 @@ interface TicketPreviewClientProps {
 
 type DemoDayMode = "unused" | "day1" | "both";
 
+interface ApiTicketData {
+  code: string;
+  qrToken: string;
+  holderFirstName: string;
+  holderLastName: string;
+  passType: PassCategory;
+  amountFcfa: number;
+  orderRef: string;
+  orderStatus: string;
+  isValid: boolean;
+  day1UsedAt: string | null;
+  day2UsedAt: string | null;
+  isDemoFallback: boolean;
+}
+
+function formatIsoDay(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("fr-FR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
   const searchParams = useSearchParams();
   const normalizedCode = decodeURIComponent(codeParam);
+  const isDemoRoute = normalizedCode.toLowerCase() === "demo";
   const baseTicket: DemoTicketRecord =
     DEMO_TICKETS[normalizedCode] ?? DEMO_TICKETS.demo;
 
@@ -60,29 +89,73 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
 
   const [demoMode, setDemoMode] = useState<DemoDayMode>(initialMode);
   const [downloadingImage, setDownloadingImage] = useState(false);
+  const [apiTicket, setApiTicket] = useState<ApiTicketData | null>(null);
+  const [loadingTicket, setLoadingTicket] = useState(!isDemoRoute && !DEMO_TICKETS[normalizedCode]);
+  const [notFoundError, setNotFoundError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const res = await fetch(
+          `/api/tickets/${encodeURIComponent(normalizedCode)}`,
+          { cache: "no-store" }
+        );
+        if (cancelled) return;
+        if (res.status === 404) {
+          setNotFoundError(true);
+          return;
+        }
+        if (res.ok) {
+          const data = (await res.json()) as { ticket?: ApiTicketData };
+          if (data.ticket) {
+            setApiTicket(data.ticket);
+            setNotFoundError(false);
+          }
+        }
+      } catch {
+        // Garde le repli démo sur /ticket/demo si hors ligne
+      } finally {
+        if (!cancelled) setLoadingTicket(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [normalizedCode]);
+
+  const effectiveCode = apiTicket?.code ?? baseTicket.code;
+  const qrPayloadValue = apiTicket?.qrToken ?? effectiveCode;
 
   const passType: PassCategory =
     passOverride === "standard" || passOverride === "vip"
       ? passOverride
-      : baseTicket.passType;
+      : apiTicket?.passType ?? baseTicket.passType;
 
   const isVip = passType === "vip";
   const passLabel = isVip ? "Pass VIP" : "Pass Standard";
-  const priceFcfa = isVip ? 5000 : 2000;
+  const priceFcfa = apiTicket?.amountFcfa ?? (isVip ? 5000 : 2000);
   const holderName =
     holderOverride && holderOverride.trim().length > 0
       ? holderOverride.trim()
+      : apiTicket
+      ? `${apiTicket.holderFirstName} ${apiTicket.holderLastName}`
       : `${baseTicket.holderFirstName} ${baseTicket.holderLastName}`;
 
-  const day1UsedAt =
-    demoMode === "day1" || demoMode === "both"
-      ? baseTicket.day1UsedAt ?? "26 fév. 2027 · 19:12"
-      : null;
+  const useSimulator = isDemoRoute || apiTicket?.isDemoFallback === true;
 
-  const day2UsedAt =
-    demoMode === "both"
+  const day1UsedAt = useSimulator
+    ? demoMode === "day1" || demoMode === "both"
+      ? baseTicket.day1UsedAt ?? "26 fév. 2027 · 19:12"
+      : null
+    : formatIsoDay(apiTicket?.day1UsedAt ?? null);
+
+  const day2UsedAt = useSimulator
+    ? demoMode === "both"
       ? baseTicket.day2UsedAt ?? "27 fév. 2027 · 19:35"
-      : null;
+      : null
+    : formatIsoDay(apiTicket?.day2UsedAt ?? null);
 
   const handleDownloadQuittancePng = async () => {
     if (downloadingImage) return;
@@ -169,7 +242,7 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
       };
 
       drawField("Participant", holderName.slice(0, 28), 52, 232);
-      drawField("Référence billet", baseTicket.code, 450, 232);
+      drawField("Référence billet", effectiveCode, 450, 232);
       drawField("Dates de validité", EVENT_INFO.datesLong, 52, 330);
       drawField("Lieu", "À confirmer (Lokossa)", 450, 330);
 
@@ -221,7 +294,7 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
       ctx.stroke();
       ctx.restore();
 
-      const qr = QRCode.create(baseTicket.code, { errorCorrectionLevel: "M" });
+      const qr = QRCode.create(qrPayloadValue, { errorCorrectionLevel: "M" });
       const modules = qr.modules.size;
       const qrBox = 240;
       const pad = 14;
@@ -251,7 +324,7 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
       ctx.fillStyle = "#14110f";
       ctx.font = "800 22px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(baseTicket.code, qrX + qrBox / 2, 535);
+      ctx.fillText(effectiveCode, qrX + qrBox / 2, 535);
       ctx.fillStyle = "#564c44";
       ctx.font = "500 16px sans-serif";
       ctx.fillText("Présentez ce QR Code à l’entrée", qrX + qrBox / 2, 566);
@@ -266,13 +339,48 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
       );
 
       const link = document.createElement("a");
-      link.download = `quittance-${baseTicket.code.toLowerCase()}.png`;
+      link.download = `quittance-${effectiveCode.toLowerCase()}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
     } finally {
       setDownloadingImage(false);
     }
   };
+
+  if (loadingTicket) {
+    return (
+      <div
+        data-surface="light"
+        className="py-16 text-center text-base"
+        style={{ backgroundColor: "var(--bg-greige)", color: "var(--ink-dark)" }}
+      >
+        Chargement du billet {normalizedCode}…
+      </div>
+    );
+  }
+
+  if (notFoundError && !isDemoRoute) {
+    return (
+      <div
+        data-surface="light"
+        className="py-14"
+        style={{ backgroundColor: "var(--bg-greige)", color: "var(--ink-dark)" }}
+      >
+        <div className="mx-auto max-w-[680px] px-4 sm:px-6 text-center">
+          <p className="font-display text-2xl font-bold">Billet introuvable</p>
+          <p className="mt-2 text-sm" style={{ color: "var(--ink-dark-muted)" }}>
+            La référence « {normalizedCode} » ne correspond à aucun billet émis en base.
+          </p>
+          <Link
+            href="/ticket/retrouver"
+            className="btn-primary-light mt-5 inline-flex items-center justify-center rounded-sm px-5 py-2.5 text-sm"
+          >
+            Rechercher mon ticket
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -284,7 +392,7 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
       }}
     >
       <div className="mx-auto max-w-[860px] px-4 sm:px-6">
-        {/* Navigation & barre de simulation */}
+        {/* Navigation & barre de simulation (uniquement en mode démo) */}
         <div className="no-print mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href="/#billetterie"
@@ -295,13 +403,14 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
             <span>Retour à la billetterie</span>
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="text-xs font-semibold"
-              style={{ color: "var(--ink-dark-muted)" }}
-            >
-              État du billet :
-            </span>
+          {useSimulator && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="text-xs font-semibold"
+                style={{ color: "var(--ink-dark-muted)" }}
+              >
+                État du billet (démo) :
+              </span>
             {(
               [
                 { id: "unused", label: "Non utilisé" },
@@ -331,7 +440,8 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
                 </button>
               );
             })}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Billet / Quittance collector 1 page avec fond visuel discret */}
@@ -342,7 +452,7 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
             borderColor: isVip ? "var(--accent-gold-sand)" : "var(--line-light)",
             color: "var(--ink-dark)",
           }}
-          aria-label={`Billet électronique ${baseTicket.code}`}
+          aria-label={`Billet électronique ${effectiveCode}`}
         >
           {/* Image envoyée en fond discret sous la quittance */}
           <div
@@ -423,7 +533,7 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
                     Référence ticket
                   </dt>
                   <dd className="mt-1 font-display text-xl font-bold tabular-nums">
-                    {baseTicket.code}
+                    {effectiveCode}
                   </dd>
                 </div>
 
@@ -592,13 +702,13 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
               />
 
               <QrCodeSvg
-                value={baseTicket.code}
+                value={qrPayloadValue}
                 size={180}
-                label={`QR Code de contrôle pour le billet ${baseTicket.code}`}
+                label={`QR Code de contrôle pour le billet ${effectiveCode}`}
               />
 
               <p className="mt-4 text-center font-display text-base font-bold tabular-nums">
-                {baseTicket.code}
+                {effectiveCode}
               </p>
               <p
                 className="mt-1 flex items-center justify-center gap-1.5 text-center text-xs"
@@ -640,10 +750,10 @@ export function TicketPreviewClient({ codeParam }: TicketPreviewClientProps) {
 
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/controle"
+              href="/ticket/retrouver"
               className="btn-secondary-light inline-flex items-center justify-center rounded-sm px-4 py-2.5 text-sm"
             >
-              Tester dans le scanner (/controle)
+              Retrouver un autre billet
             </Link>
             <Link
               href="/badge"

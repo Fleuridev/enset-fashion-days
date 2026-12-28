@@ -43,3 +43,9 @@ next-env.d.ts
 # local client docs and raw drafts
 /docs/
 /assets-source/
+
+# local sqlite db
+/prisma/dev.db*
+
+.vercel
+.env*

@@ -1,8 +1,6 @@
-name: Deploy Next.js site to GitHub Pages
+name: Static Demo Pages Archive (Manual Only)
 
 on:
-  push:
-    branches: ["main"]
   workflow_dispatch:
 
 permissions:

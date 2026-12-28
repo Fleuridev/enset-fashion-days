@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model EventOrder {
+  id              String    @id @default(cuid())
+  orderRef        String    @unique
+  firstName       String
+  lastName        String
+  phone           String
+  phoneNormalized String
+  email           String?
+  passType        String
+  quantity        Int
+  unitPriceFcfa   Int
+  totalFcfa       Int
+  operator        String
+  status          String
+  paymentProvider String    @default("NONE")
+  providerTxId    String?
+  tickets         Ticket[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Ticket {
+  id              String     @id @default(cuid())
+  code            String     @unique
+  qrToken         String     @unique
+  orderId         String
+  order           EventOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  holderFirstName String
+  holderLastName  String
+  phone           String
+  phoneNormalized String
+  email           String?
+  passType        String
+  amountFcfa      Int
+  isValid         Boolean    @default(true)
+  day1UsedAt      DateTime?
+  day1GateName    String?
+  day2UsedAt      DateTime?
+  day2GateName    String?
+  scanLogs        ScanLog[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+}
+
+model TirageEntry {
+  id                   String    @id @default(cuid())
+  ticketNumber         String    @unique
+  participantFirstName String
+  participantLastName  String
+  phone                String
+  phoneNormalized      String
+  email                String?
+  tier                 String
+  quantity             Int
+  unitPriceFcfa        Int
+  totalFcfa            Int
+  operator             String
+  status               String
+  isWinner             Boolean   @default(false)
+  drawnAt              DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+model StaffAccount {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  displayName String
+  role        String
+  gateLabel   String
+  secretHash  String
+  isActive    Boolean        @default(true)
+  lastLoginAt DateTime?
+  sessions    StaffSession[]
+  scanLogs    ScanLog[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model StaffSession {
+  id        String       @id @default(cuid())
+  tokenHash String       @unique
+  staffId   String
+  staff     StaffAccount @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  createdAt DateTime     @default(now())
+}
+
+model ScanLog {
+  id          String        @id @default(cuid())
+  ticketId    String?
+  ticket      Ticket?       @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  scannedCode String
+  day         Int
+  status      String
+  detail      String
+  staffId     String?
+  staff       StaffAccount? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  gateName    String
+  createdAt   DateTime      @default(now())
+}
+
+model EventSetting {
+  key       String   @id
+  value     String
+  confirmed Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}

@@ -31,14 +31,19 @@ export function TicketingSection() {
   const [email, setEmail] = useState("");
   const [network, setNetwork] = useState<MobileMoneyNetwork>("MTN MoMo");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [simulatedDone, setSimulatedDone] = useState(false);
+  const [submitting, setSubmitting] = useState<"reserve" | "sandbox" | null>(null);
+  const [orderResult, setOrderResult] = useState<{
+    orderRef: string;
+    status: string;
+    totalFcfa: number;
+    tickets: Array<{ code: string; passType: string; amountFcfa: number }>;
+  } | null>(null);
 
   const activePass =
     PASS_OPTIONS.find((item) => item.id === selectedPass) ?? PASS_OPTIONS[0];
   const totalFcfa = activePass.priceFcfa * quantity;
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submitOrder = async (mode: "reserve" | "sandbox") => {
     const cleanFirst = firstName.trim();
     const cleanLast = lastName.trim();
     const cleanPhone = phone.trim();
@@ -56,12 +61,54 @@ export function TicketingSection() {
     }
 
     setErrorMessage(null);
-    setSimulatedDone(true);
+    setSubmitting(mode);
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          phone: cleanPhone,
+          email: email.trim(),
+          passType: selectedPass,
+          quantity,
+          operator: network,
+          mode,
+        }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        order?: { orderRef: string; status: string; totalFcfa: number };
+        tickets?: Array<{ code: string; passType: string; amountFcfa: number }>;
+      };
+      if (!response.ok || !data.order) {
+        setErrorMessage(
+          data.error || "Erreur lors de l’enregistrement de la commande."
+        );
+        return;
+      }
+      if (data.order.status === "CONFIRMED_SANDBOX" && !Array.isArray(data.tickets)) {
+        setErrorMessage("Réponse incomplète du serveur lors de l’émission des billets.");
+        return;
+      }
+      setOrderResult({
+        orderRef: data.order.orderRef,
+        status: data.order.status,
+        totalFcfa: data.order.totalFcfa,
+        tickets: Array.isArray(data.tickets) ? data.tickets : [],
+      });
+    } catch {
+      setErrorMessage("Impossible de joindre le serveur back-end.");
+    } finally {
+      setSubmitting(null);
+    }
   };
 
-  const demoTicketHref = `/ticket/demo?holder=${encodeURIComponent(
-    `${firstName.trim() || "Nadia"} ${lastName.trim() || "Agossou"}`
-  )}&pass=${selectedPass}&qty=${quantity}`;
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void submitOrder("sandbox");
+  };
 
   return (
     <section
@@ -120,7 +167,7 @@ export function TicketingSection() {
                       type="button"
                       onClick={() => {
                         setSelectedPass(option.id);
-                        setSimulatedDone(false);
+                        setOrderResult(null);
                       }}
                       aria-pressed={chosen}
                       data-surface={isVip ? "dark" : "light"}
@@ -235,7 +282,7 @@ export function TicketingSection() {
                   type="button"
                   onClick={() => {
                     setQuantity((q) => Math.max(1, q - 1));
-                    setSimulatedDone(false);
+                    setOrderResult(null);
                   }}
                   disabled={quantity <= 1}
                   aria-label="Diminuer le nombre de tickets"
@@ -260,7 +307,7 @@ export function TicketingSection() {
                   type="button"
                   onClick={() => {
                     setQuantity((q) => Math.min(10, q + 1));
-                    setSimulatedDone(false);
+                    setOrderResult(null);
                   }}
                   disabled={quantity >= 10}
                   aria-label="Augmenter le nombre de tickets"
@@ -299,7 +346,7 @@ export function TicketingSection() {
                     value={firstName}
                     onChange={(e) => {
                       setFirstName(e.target.value);
-                      setSimulatedDone(false);
+                      setOrderResult(null);
                     }}
                     placeholder="Ex. Nadia"
                     className="mt-1.5 w-full min-h-[48px] rounded-sm border px-3.5 py-2.5 text-base"
@@ -327,7 +374,7 @@ export function TicketingSection() {
                     value={lastName}
                     onChange={(e) => {
                       setLastName(e.target.value);
-                      setSimulatedDone(false);
+                      setOrderResult(null);
                     }}
                     placeholder="Ex. Agossou"
                     className="mt-1.5 w-full min-h-[48px] rounded-sm border px-3.5 py-2.5 text-base"
@@ -356,7 +403,7 @@ export function TicketingSection() {
                     value={phone}
                     onChange={(e) => {
                       setPhone(e.target.value);
-                      setSimulatedDone(false);
+                      setOrderResult(null);
                     }}
                     placeholder="+229 01 97 00 00 00"
                     className="mt-1.5 w-full min-h-[48px] rounded-sm border px-3.5 py-2.5 text-base tabular-nums"
@@ -384,7 +431,7 @@ export function TicketingSection() {
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
-                      setSimulatedDone(false);
+                      setOrderResult(null);
                     }}
                     placeholder="vous@exemple.bj"
                     className="mt-1.5 w-full min-h-[48px] rounded-sm border px-3.5 py-2.5 text-base"
@@ -500,7 +547,7 @@ export function TicketingSection() {
                   aria-hidden="true"
                 />
                 <span>
-                  Paiement sécurisé FedaPay ({network}). En production, le billet QR n’est généré qu’après confirmation serveur.
+                  Paiement Mobile Money FedaPay ({network}) bientôt branché. Pour tester le back-end sans débit, générez un billet test ou enregistrez une réservation en attente.
                 </span>
               </div>
 
@@ -518,15 +565,35 @@ export function TicketingSection() {
                 </div>
               )}
 
-              <button
-                type="submit"
-                className="btn-primary-light mt-5 flex w-full min-h-[48px] items-center justify-center gap-2 rounded-sm px-5 py-3.5 text-base"
-              >
-                <Ticket className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>Simuler le paiement ({formatFcfa(totalFcfa)})</span>
-              </button>
+              <div className="mt-5 space-y-2.5">
+                <button
+                  type="submit"
+                  disabled={submitting !== null}
+                  className="btn-primary-light flex w-full min-h-[48px] items-center justify-center gap-2 rounded-sm px-5 py-3.5 text-base"
+                >
+                  <Ticket className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {submitting === "sandbox"
+                      ? "Génération en base…"
+                      : `Tester sans paiement (${formatFcfa(totalFcfa)})`}
+                  </span>
+                </button>
 
-              {simulatedDone && (
+                <button
+                  type="button"
+                  disabled={submitting !== null}
+                  onClick={() => void submitOrder("reserve")}
+                  className="btn-secondary-light flex w-full min-h-[44px] items-center justify-center gap-2 rounded-sm px-4 py-2.5 text-sm"
+                >
+                  <span>
+                    {submitting === "reserve"
+                      ? "Enregistrement…"
+                      : "Ou enregistrer une réservation en attente de paiement"}
+                  </span>
+                </button>
+              </div>
+
+              {orderResult && (
                 <div
                   role="status"
                   className="mt-4 rounded-sm border p-4"
@@ -541,22 +608,40 @@ export function TicketingSection() {
                       style={{ color: "var(--state-valid)" }}
                       aria-hidden="true"
                     />
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold">
-                        Simulation Phase 1 prête
+                        {orderResult.status === "CONFIRMED_SANDBOX"
+                          ? "Billet test enregistré en base (sans paiement)"
+                          : "Réservation enregistrée en attente de paiement"}
                       </p>
                       <p
-                        className="mt-1 text-xs sm:text-sm"
+                        className="mt-1 text-xs sm:text-sm tabular-nums"
                         style={{ color: "var(--ink-dark-muted)" }}
                       >
-                        Aucun débit Mobile Money effectué (démonstration frontend). Prévisualisez votre billet :
+                        Commande <strong>{orderResult.orderRef}</strong> ·{" "}
+                        {formatFcfa(orderResult.totalFcfa)}
                       </p>
-                      <Link
-                        href={demoTicketHref}
-                        className="btn-primary-light mt-3 inline-flex items-center justify-center rounded-sm px-4 py-2 text-sm"
-                      >
-                        Ouvrir le billet QR
-                      </Link>
+
+                      {orderResult.tickets.length > 0 ? (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {orderResult.tickets.map((t) => (
+                            <Link
+                              key={t.code}
+                              href={`/ticket/${t.code}`}
+                              className="btn-primary-light inline-flex items-center justify-center rounded-sm px-4 py-2 text-sm tabular-nums"
+                            >
+                              Ouvrir billet {t.code}
+                            </Link>
+                          ))}
+                        </div>
+                      ) : (
+                        <p
+                          className="mt-2 text-xs"
+                          style={{ color: "var(--ink-dark-muted)" }}
+                        >
+                          Votre référence est bien enregistrée en base. Dès validation par l’équipe ou paiement, vos billets QR seront disponibles via « Retrouver mon ticket ».
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
